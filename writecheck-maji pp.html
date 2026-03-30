@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WriteCheck Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
+<style>
+:root {
+  --bg: #070709;
+  --s1: #111114;
+  --s2: #1a1a1f;
+  --border: #252528;
+  --acc: #00f5c4;
+  --acc2: #ff3d71;
+  --acc3: #ffd60a;
+  --acc4: #7b61ff;
+  --text: #e8e8ec;
+  --muted: #666;
+  --major: #ff3d71;
+  --minor: #ffd60a;
+  --ok: #00f5c4;
+  --r: 12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Outfit',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* BG grid */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(0,245,196,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,245,196,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+.wrap{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:24px 16px 80px;}
+
+/* ── HEADER ── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:28px;padding-bottom:20px;
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:2.4rem;letter-spacing:3px;
+  background:linear-gradient(90deg,var(--acc),var(--acc4));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logo span{color:var(--acc2);-webkit-text-fill-color:var(--acc2);}
+.badge{
+  font-family:'Space Mono',monospace;
+  font-size:9px;letter-spacing:0.15em;
+  background:rgba(0,245,196,0.1);
+  border:1px solid var(--acc);
+  color:var(--acc);
+  padding:4px 10px;border-radius:99px;
+}
+
+/* ── TABS ── */
+.tabs{
+  display:flex;gap:4px;
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:4px;
+  margin-bottom:20px;
+  flex-wrap:wrap;
+}
+.tab{
+  font-family:'Outfit',sans-serif;
+  font-weight:600;font-size:12px;
+  padding:8px 14px;
+  border-radius:8px;border:none;
+  background:transparent;color:var(--muted);
+  cursor:pointer;transition:all 0.2s;
+  white-space:nowrap;
+}
+.tab:hover{color:var(--text);}
+.tab.active{background:var(--s2);color:var(--acc);border:1px solid var(--border);}
+
+/* ── PANEL ── */
+.panel{display:none;}
+.panel.active{display:block;}
+
+/* ── EDITOR AREA ── */
+.editor-wrap{position:relative;margin-bottom:14px;}
+textarea{
+  width:100%;min-height:200px;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r);color:var(--text);
+  font-family:'Space Mono',monospace;font-size:14px;
+  padding:18px;line-height:1.7;resize:vertical;
+  outline:none;transition:border-color 0.2s;
+}
+textarea:focus{border-color:var(--acc);}
+.editor-meta{
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  margin-bottom:14px;font-size:12px;color:var(--muted);
+  font-family:'Space Mono',monospace;
+}
+.stat-chips{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:6px;padding:4px 10px;font-size:11px;
+  color:var(--text);
+}
+.chip span{color:var(--acc);font-weight:700;}
+
+/* ── BUTTONS ── */
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+button{cursor:pointer;transition:all 0.15s;}
+.btn{
+  font-family:'Outfit',sans-serif;font-weight:600;font-size:13px;
+  padding:10px 16px;border-radius:9px;border:none;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.btn:active{transform:scale(0.96);}
+.btn-acc{background:var(--acc);color:#000;}
+.btn-acc:hover{filter:brightness(1.1);}
+.btn-acc2{background:var(--acc2);color:#fff;}
+.btn-acc3{background:var(--acc3);color:#000;}
+.btn-acc4{background:var(--acc4);color:#fff;}
+.btn-ghost{background:var(--s2);color:var(--text);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--acc);color:var(--acc);}
+.btn-danger{background:transparent;color:var(--acc2);border:1px solid var(--acc2);}
+.btn:disabled{opacity:0.4;cursor:not-allowed;transform:none!important;}
+
+/* ── CAMERA / OCR ── */
+.media-row{
+  display:flex;gap:8px;flex-wrap:wrap;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;margin-bottom:16px;
+}
+.media-row label.btn{cursor:pointer;}
+#cameraFeed{
+  width:100%;max-height:280px;object-fit:cover;
+  border-radius:var(--r);display:none;margin-top:12px;
+  border:1px solid var(--border);
+}
+#ocrCanvas{display:none;}
+.ocr-status{
+  font-size:12px;color:var(--acc);
+  font-family:'Space Mono',monospace;
+  margin-top:8px;min-height:18px;
+}
+.progress-bar{
+  height:4px;background:var(--border);border-radius:2px;
+  margin-top:6px;overflow:hidden;display:none;
+}
+.progress-fill{height:100%;background:var(--acc);width:0%;transition:width 0.3s;}
+
+/* ── RESULT CARDS ── */
+.results-wrap{margin-top:4px;}
+.result-section-label{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1.1rem;letter-spacing:2px;
+  color:var(--muted);margin:16px 0 8px;
+}
+.err-card{
+  display:flex;gap:12px;align-items:flex-start;
+  padding:12px 14px;border-radius:10px;
+  margin-bottom:8px;border-left:3px solid;
+  animation:fadeIn 0.3s ease both;
+}
+.err-card.major{background:rgba(255,61,113,0.08);border-color:var(--major);}
+.err-card.minor{background:rgba(255,214,10,0.07);border-color:var(--minor);}
+.err-card.ok   {background:rgba(0,245,196,0.07);border-color:var(--ok);}
+.err-card.info {background:rgba(123,97,255,0.07);border-color:var(--acc4);}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tag{
+  font-size:9px;font-weight:700;letter-spacing:0.12em;
+  padding:3px 8px;border-radius:4px;white-space:nowrap;margin-top:2px;
+  font-family:'Space Mono',monospace;
+}
+.tag.major{background:var(--major);color:#fff;}
+.tag.minor{background:var(--minor);color:#000;}
+.tag.ok   {background:var(--ok);color:#000;}
+.tag.info {background:var(--acc4);color:#fff;}
+.err-body{flex:1;}
+.err-msg{font-size:13px;line-height:1.5;}
+.err-ctx{font-size:11px;color:var(--muted);margin-top:3px;font-family:'Space Mono',monospace;}
+.err-sug{font-size:11px;color:var(--ok);margin-top:3px;}
+
+/* ── READABILITY METER ── */
+.meter-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+  gap:12px;margin-top:8px;
+}
+.meter-card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;text-align:center;
+}
+.meter-val{
+  font-family:'Bebas Neue',sans-serif;font-size:2.6rem;
+  line-height:1;margin-bottom:4px;
+}
+.meter-label{font-size:11px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;}
+.meter-sub{font-size:12px;margin-top:6px;color:var(--text);}
+
+/* ── SPEECH ── */
+.speech-status{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12px;color:var(--muted);margin-top:8px;
+  font-family:'Space Mono',monospace;
+}
+.rec-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--acc2);
+  animation:blink 0.8s infinite;display:none;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ── TOOLS PANEL ── */
+.tools-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:12px;margin-top:8px;
+}
+.tool-card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;
+}
+.tool-card h3{
+  font-family:'Bebas Neue',sans-serif;font-size:1rem;
+  letter-spacing:2px;color:var(--acc);margin-bottom:8px;
+}
+.tool-card p{font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5;}
+.mini-input{
+  width:100%;background:var(--s2);border:1px solid var(--border);
+  border-radius:7px;color:var(--text);font-family:'Space Mono',monospace;
+  font-size:12px;padding:8px 10px;outline:none;margin-bottom:8px;
+}
+.mini-input:focus{border-color:var(--acc);}
+.tool-result{
+  font-size:12px;font-family:'Space Mono',monospace;
+  color:var(--acc);min-height:16px;word-break:break-word;margin-top:4px;
+}
+
+/* ── HISTORY ── */
+.history-item{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r);padding:14px 16px;margin-bottom:10px;
+  cursor:pointer;transition:border-color 0.2s;
+}
+.history-item:hover{border-color:var(--acc);}
+.hist-meta{
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;
+  font-size:10px;color:var(--muted);margin-bottom:6px;
+  font-family:'Space Mono',monospace;
+}
+.hist-preview{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hist-del{
+  background:none;border:none;color:var(--acc2);
+  font-size:14px;cursor:pointer;padding:0 4px;
+}
+
+/* ── GPT BOX ── */
+.gpt-box{
+  background:linear-gradient(135deg,rgba(0,245,196,0.05),rgba(123,97,255,0.05));
+  border:1px solid var(--acc);border-radius:var(--r);
+  padding:20px;display:none;margin-top:16px;
+}
+.gpt-box.visible{display:block;}
+.gpt-title{
+  font-family:'Bebas Neue',sans-serif;font-size:1.3rem;
+  letter-spacing:2px;color:var(--acc);margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.pulse-dot{
+  width:10px;height:10px;border-radius:50%;background:var(--acc);
+  animation:blink 1s infinite;
+}
+.gpt-steps{list-style:none;counter-reset:s;}
+.gpt-steps li{
+  counter-increment:s;display:flex;gap:10px;
+  font-size:13px;margin-bottom:8px;align-items:flex-start;
+}
+.gpt-steps li::before{
+  content:counter(s);
+  background:var(--acc);color:#000;
+  font-family:'Bebas Neue',sans-serif;font-size:13px;
+  min-width:22px;height:22px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+}
+.ai-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.ai-link{
+  font-family:'Outfit',sans-serif;font-weight:600;font-size:12px;
+  padding:9px 16px;border-radius:8px;
+  text-decoration:none;border:1px solid;
+  transition:all 0.2s;
+}
+.ai-link:hover{filter:brightness(1.15);}
+.ai-link.gpt{background:rgba(16,163,127,0.15);color:#10a37f;border-color:#10a37f;}
+.ai-link.gemini{background:rgba(66,133,244,0.15);color:#4285f4;border-color:#4285f4;}
+.ai-link.claude{background:rgba(207,146,104,0.15);color:#cf9268;border-color:#cf9268;}
+.ai-link.copilot{background:rgba(0,120,212,0.15);color:#0078d4;border-color:#0078d4;}
+
+/* ── DIFF VIEW ── */
+.diff-wrap{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;margin-top:12px;
+  font-family:'Space Mono',monospace;font-size:13px;line-height:1.8;
+  display:none;
+}
+.diff-wrap.visible{display:block;}
+ins{background:rgba(0,245,196,0.15);color:var(--ok);text-decoration:none;border-radius:3px;padding:0 2px;}
+del{background:rgba(255,61,113,0.15);color:var(--major);text-decoration:line-through;border-radius:3px;padding:0 2px;}
+
+/* ── CORRECTED TEXT ── */
+.corrected-box{
+  background:var(--s1);border:1px solid var(--ok);
+  border-radius:var(--r);padding:16px;margin-top:12px;
+  font-family:'Space Mono',monospace;font-size:13px;line-height:1.8;
+  display:none;
+}
+.corrected-box.visible{display:block;}
+.corrected-box h3{
+  font-family:'Bebas Neue',sans-serif;font-size:1rem;
+  letter-spacing:2px;color:var(--ok);margin-bottom:10px;
+}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%) translateY(30px);
+  background:var(--acc);color:#000;
+  font-family:'Outfit',sans-serif;font-weight:700;font-size:13px;
+  padding:10px 22px;border-radius:99px;
+  opacity:0;pointer-events:none;
+  transition:all 0.3s;z-index:9999;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ── SPINNER ── */
+.spin{
+  display:inline-block;width:13px;height:13px;
+  border:2px solid rgba(0,0,0,0.3);border-top-color:#000;
+  border-radius:50%;animation:sp 0.7s linear infinite;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* scrollbar */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+@media(max-width:600px){
+  .logo{font-size:1.8rem;}
+  .meter-grid{grid-template-columns:1fr 1fr;}
+  .tools-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="logo">Write<span>Check</span> PRO</div>
+  <div class="badge">100% FREE · NO API</div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('write')">✍️ Write</button>
+  <button class="tab" onclick="switchTab('scan')">📷 Camera / OCR</button>
+  <button class="tab" onclick="switchTab('speech')">🎙️ Speech</button>
+  <button class="tab" onclick="switchTab('readability')">📊 Readability</button>
+  <button class="tab" onclick="switchTab('tools')">🔧 Text Tools</button>
+  <button class="tab" onclick="switchTab('history')">🗂️ History</button>
+</div>
+
+<!-- ══ WRITE PANEL ══ -->
+<div class="panel active" id="tab-write">
+
+  <div class="editor-wrap">
+    <textarea id="inputText" placeholder="Type, paste, or import text here…" oninput="onTextChange()"></textarea>
+  </div>
+
+  <div class="editor-meta">
+    <div class="stat-chips">
+      <div class="chip">Words: <span id="wc">0</span></div>
+      <div class="chip">Chars: <span id="cc">0</span></div>
+      <div class="chip">Sentences: <span id="sc">0</span></div>
+      <div class="chip">Paragraphs: <span id="pc">0</span></div>
+      <div class="chip">Read time: <span id="rt">0s</span></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="runLocalCheck()">⚡ Quick Check</button>
+    <button class="btn btn-ghost" onclick="runGrammarCheck()">🌐 LanguageTool</button>
+    <button class="btn btn-ghost" onclick="autoCorrect()">✨ Auto-Fix</button>
+    <button class="btn btn-acc" onclick="prepareGPT()" id="gptBtn">🤖 AI Evaluate</button>
+    <button class="btn btn-ghost" onclick="copyText()">📋 Copy</button>
+    <button class="btn btn-ghost" onclick="downloadText()">⬇️ Download</button>
+    <button class="btn btn-ghost" onclick="saveToHistory()">💾 Save</button>
+    <button class="btn btn-ghost" onclick="clearAll()">✕ Clear</button>
+  </div>
+
+  <!-- Auto-correct corrected box -->
+  <div class="corrected-box" id="correctedBox">
+    <h3>Auto-Corrected Version</h3>
+    <div id="correctedText"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-acc" onclick="applyCorrection()">Apply to Editor</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('correctedBox').classList.remove('visible')">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-wrap" id="resultsWrap"></div>
+
+  <!-- GPT Box -->
+  <div class="gpt-box" id="gptBox">
+    <div class="gpt-title"><div class="pulse-dot"></div>Text Copied — Choose Your AI</div>
+    <ol class="gpt-steps">
+      <li>Your text + evaluation prompt is now in your clipboard.</li>
+      <li>Click any AI below to open it in a new tab.</li>
+      <li>Paste (Ctrl+V or long-press) and send — get instant feedback.</li>
+    </ol>
+    <div class="ai-links">
+      <a class="ai-link gpt" href="https://chat.openai.com/" target="_blank">ChatGPT</a>
+      <a class="ai-link gemini" href="https://gemini.google.com/" target="_blank">Gemini</a>
+      <a class="ai-link claude" href="https://claude.ai/" target="_blank">Claude</a>
+      <a class="ai-link copilot" href="https://copilot.microsoft.com/" target="_blank">Copilot</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CAMERA / OCR PANEL ══ -->
+<div class="panel" id="tab-scan">
+  <h2 style="font-family:'Bebas Neue';font-size:1.4rem;letter-spacing:3px;color:var(--acc);margin-bottom:14px;">IMAGE → TEXT (OCR)</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6;">
+    Take a photo or upload an image — the app will read the text from it automatically using Tesseract OCR (runs 100% in your browser, nothing uploaded anywhere).
+  </p>
+
+  <div class="media-row">
+    <button class="btn btn-acc2" onclick="startCamera()">📷 Open Camera</button>
+    <button class="btn btn-acc" onclick="capturePhoto()" id="captureBtn" style="display:none">⬛ Capture</button>
+    <button class="btn btn-ghost" onclick="stopCamera()" id="stopCamBtn" style="display:none">✕ Stop</button>
+    <label class="btn btn-ghost">
+      📁 Upload Image
+      <input type="file" accept="image/*" onchange="handleImageUpload(event)" style="display:none">
+    </label>
+    <label class="btn btn-ghost">
+      📷 Mobile Snap
+      <input type="file" accept="image/*" capture="environment" onchange="handleImageUpload(event)" style="display:none">
+    </label>
+  </div>
+
+  <video id="cameraFeed" autoplay playsinline></video>
+  <canvas id="ocrCanvas"></canvas>
+
+  <div class="progress-bar" id="ocrProgress">
+    <div class="progress-fill" id="ocrFill"></div>
+  </div>
+  <div class="ocr-status" id="ocrStatus"></div>
+
+  <div id="ocrPreview" style="margin-top:12px;display:none;">
+    <img id="ocrImg" style="max-width:100%;border-radius:var(--r);border:1px solid var(--border);" alt="">
+  </div>
+
+  <div id="ocrResultWrap" style="display:none;margin-top:16px;">
+    <div style="font-family:'Bebas Neue';letter-spacing:2px;color:var(--muted);margin-bottom:8px;font-size:1rem;">EXTRACTED TEXT</div>
+    <textarea id="ocrResult" style="width:100%;height:140px;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:'Space Mono',monospace;font-size:13px;padding:14px;resize:vertical;outline:none;"></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+      <button class="btn btn-acc" onclick="sendOcrToEditor()">→ Send to Editor</button>
+      <button class="btn btn-ghost" onclick="copyOcr()">📋 Copy</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SPEECH PANEL ══ -->
+<div class="panel" id="tab-speech">
+  <h2 style="font-family:'Bebas Neue';font-size:1.4rem;letter-spacing:3px;color:var(--acc);margin-bottom:14px;">SPEECH → TEXT</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.6;">
+    Dictate your text. Uses your browser's built-in speech recognition (free, no API). Works best in Chrome / Edge. Speaks back your text too.
+  </p>
+
+  <div class="btn-row">
+    <button class="btn btn-acc2" onclick="startSpeech()" id="speechBtn">🎙️ Start Dictation</button>
+    <button class="btn btn-ghost" onclick="stopSpeech()" id="stopSpeechBtn" style="display:none">⏹ Stop</button>
+    <button class="btn btn-ghost" onclick="clearSpeech()">✕ Clear</button>
+    <button class="btn btn-acc" onclick="sendSpeechToEditor()">→ Send to Editor</button>
+  </div>
+
+  <div class="speech-status">
+    <div class="rec-dot" id="recDot"></div>
+    <span id="speechStatus">Ready</span>
+  </div>
+
+  <textarea id="speechText" placeholder="Your dictated text will appear here…" style="width:100%;margin-top:14px;min-height:180px;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:'Space Mono',monospace;font-size:14px;padding:16px;resize:vertical;outline:none;line-height:1.7;"></textarea>
+
+  <hr style="border:none;border-top:1px solid var(--border);margin:24px 0;">
+
+  <h2 style="font-family:'Bebas Neue';font-size:1.2rem;letter-spacing:3px;color:var(--acc3);margin-bottom:12px;">TEXT → SPEECH (Read Aloud)</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Reads your editor text aloud using browser TTS.</p>
+  <div class="btn-row">
+    <button class="btn btn-acc3" onclick="readAloud()">🔊 Read Aloud</button>
+    <button class="btn btn-ghost" onclick="pauseRead()">⏸ Pause</button>
+    <button class="btn btn-ghost" onclick="stopRead()">⏹ Stop</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:12px;color:var(--muted);">
+    Speed:
+    <input type="range" id="ttsRate" min="0.5" max="2" step="0.1" value="1" style="accent-color:var(--acc3);width:120px;">
+    <span id="ttsRateVal">1.0×</span>
+    &nbsp;&nbsp;Pitch:
+    <input type="range" id="ttsPitch" min="0.5" max="2" step="0.1" value="1" style="accent-color:var(--acc3);width:100px;">
+    <span id="ttsPitchVal">1.0</span>
+  </div>
+</div>
+
+<!-- ══ READABILITY PANEL ══ -->
+<div class="panel" id="tab-readability">
+  <h2 style="font-family:'Bebas Neue';font-size:1.4rem;letter-spacing:3px;color:var(--acc);margin-bottom:8px;">READABILITY ANALYSIS</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Live analysis of your editor text.</p>
+  <button class="btn btn-acc" onclick="analyzeReadability()">📊 Analyze Now</button>
+  <div class="meter-grid" id="meterGrid" style="margin-top:16px;"></div>
+  <div id="readSummary" style="margin-top:16px;font-size:13px;color:var(--muted);line-height:1.7;"></div>
+</div>
+
+<!-- ══ TOOLS PANEL ══ -->
+<div class="panel" id="tab-tools">
+  <h2 style="font-family:'Bebas Neue';font-size:1.4rem;letter-spacing:3px;color:var(--acc);margin-bottom:16px;">TEXT TOOLS</h2>
+  <div class="tools-grid">
+
+    <div class="tool-card">
+      <h3>🔤 Case Converter</h3>
+      <p>Convert editor text case instantly.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button class="btn btn-ghost" style="font-size:11px;padding:6px 10px;" onclick="convertCase('upper')">UPPER</button>
+        <button class="btn btn-ghost" style="font-size:11px;padding:6px 10px;" onclick="convertCase('lower')">lower</button>
+        <button class="btn btn-ghost" style="font-size:11px;padding:6px 10px;" onclick="convertCase('title')">Title</button>
+        <button class="btn btn-ghost" style="font-size:11px;padding:6px 10px;" onclick="convertCase('sentence')">Sentence</button>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <h3>🔍 Find & Replace</h3>
+      <input class="mini-input" id="findStr" placeholder="Find…">
+      <input class="mini-input" id="replaceStr" placeholder="Replace with…">
+      <button class="btn btn-ghost" style="font-size:12px;padding:8px 12px;width:100%;" onclick="doFindReplace()">Replace All</button>
+      <div class="tool-result" id="frResult"></div>
+    </div>
+
+    <div class="tool-card">
+      <h3>📏 Word Frequency</h3>
+      <p>Top words in your text.</p>
+      <button class="btn btn-ghost" style="font-size:12px;padding:8px 12px;width:100%;" onclick="wordFreq()">Analyze</button>
+      <div class="tool-result" id="freqResult" style="max-height:120px;overflow-y:auto;"></div>
+    </div>
+
+    <div class="tool-card">
+      <h3>📝 Paragraph Count</h3>
+      <p>Breaks text into paragraph stats.</p>
+      <button class="btn btn-ghost" style="font-size:12px;padding:8px 12px;width:100%;" onclick="paraStats()">Show Stats</button>
+      <div class="tool-result" id="paraResult"></div>
+    </div>
+
+    <div class="tool-card">
+      <h3>🧹 Clean Text</h3>
+      <p>Remove extra spaces, blank lines, fix formatting.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button class="btn btn-ghost" style="font-size:11px;padding:6px 10px;" onclick="cleanSpaces()">Fix Spaces</button>
+        <button class="btn btn-ghost" style="font-size:11px;padding:6px 10px;" onclick="cleanLines()">Fix Lines</button>
+        <button class="btn btn-ghost" style="font-size:11px;padding:6px 10px;" onclick="removeDupes()">Remove Dupe Lines</button>
+      </div>
+      <div class="tool-result" id="cleanResult"></div>
+    </div>
+
+    <div class="tool-card">
+      <h3>✂️ Summarize Prompt</h3>
+      <p>Copies a "summarize this" prompt + your text to clipboard for any AI.</p>
+      <textarea class="mini-input" id="summaryStyle" rows="2" style="resize:none;">Summarize the following text in 3 bullet points, then write a 2-sentence abstract:</textarea>
+      <button class="btn btn-acc" style="font-size:12px;padding:8px 12px;width:100%;" onclick="copySummaryPrompt()">Copy Prompt</button>
+    </div>
+
+    <div class="tool-card">
+      <h3>🌐 Translate Prompt</h3>
+      <p>Copies a translate prompt for any AI.</p>
+      <input class="mini-input" id="targetLang" placeholder="Target language (e.g. French)">
+      <button class="btn btn-acc4" style="font-size:12px;padding:8px 12px;width:100%;" onclick="copyTranslatePrompt()">Copy Translate Prompt</button>
+    </div>
+
+    <div class="tool-card">
+      <h3>💬 Paraphrase Prompt</h3>
+      <p>Copies a paraphrase/rewrite prompt.</p>
+      <select class="mini-input" id="paraphraseStyle">
+        <option>formal</option>
+        <option>simple / easy to read</option>
+        <option>academic</option>
+        <option>creative</option>
+        <option>concise</option>
+      </select>
+      <button class="btn btn-ghost" style="font-size:12px;padding:8px 12px;width:100%;" onclick="copyParaPrompt()">Copy Paraphrase Prompt</button>
+    </div>
+
+    <div class="tool-card">
+      <h3>📊 Keyword Density</h3>
+      <input class="mini-input" id="kwInput" placeholder="Enter keyword…">
+      <button class="btn btn-ghost" style="font-size:12px;padding:8px 12px;width:100%;" onclick="calcKwDensity()">Calculate</button>
+      <div class="tool-result" id="kwResult"></div>
+    </div>
+
+    <div class="tool-card">
+      <h3>🔗 Count Links / Emails</h3>
+      <p>Finds URLs and emails in your text.</p>
+      <button class="btn btn-ghost" style="font-size:12px;padding:8px 12px;width:100%;" onclick="findLinks()">Scan</button>
+      <div class="tool-result" id="linksResult"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ HISTORY PANEL ══ -->
+<div class="panel" id="tab-history">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <h2 style="font-family:'Bebas Neue';font-size:1.4rem;letter-spacing:3px;color:var(--acc);">SAVED HISTORY</h2>
+    <button class="btn btn-danger" onclick="clearHistory()">Clear All</button>
+  </div>
+  <div id="historyList"><i style="color:var(--muted);font-size:13px;">No saved texts yet.</i></div>
+</div>
+
+</div><!-- /wrap -->
+
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════ SCRIPTS ══════════════ -->
+<script>
+// ── Globals ──
+var stream = null;
+var recognition = null;
+var speechActive = false;
+var correctedVersion = "";
+var ttsUtterance = null;
+
+// ── Tab switch ──
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.getElementById('tab-'+id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'history') renderHistory();
+}
+
+// ── Toast ──
+function toast(msg, dur) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show');}, dur||2000);
+}
+
+// ── Live stats ──
+function onTextChange() {
+  var t = document.getElementById('inputText').value;
+  var words = t.trim() ? t.trim().split(/\s+/).length : 0;
+  var chars = t.length;
+  var sents = t.split(/[.?!]+/).filter(function(s){return s.trim().length>2;}).length;
+  var paras = t.split(/\n\s*\n/).filter(function(p){return p.trim().length>0;}).length || (t.trim().length?1:0);
+  var mins = Math.ceil(words/200);
+  document.getElementById('wc').textContent = words;
+  document.getElementById('cc').textContent = chars;
+  document.getElementById('sc').textContent = sents;
+  document.getElementById('pc').textContent = paras;
+  document.getElementById('rt').textContent = mins < 1 ? '<1m' : mins + 'm';
+}
+
+function getText(){ return document.getElementById('inputText').value; }
+
+// ── Card builder ──
+function card(cls, tag, msg, ctx, sug) {
+  var tagCls = cls === 'major' ? 'major' : cls === 'minor' ? 'minor' : cls === 'info' ? 'info' : 'ok';
+  return '<div class="err-card '+cls+'">' +
+    '<span class="tag '+tagCls+'">'+tag+'</span>' +
+    '<div class="err-body">' +
+    '<div class="err-msg">'+msg+'</div>' +
+    (ctx ? '<div class="err-ctx">→ "'+ctx.replace(/</g,'&lt;')+'..."</div>' : '') +
+    (sug ? '<div class="err-sug">✓ '+sug+'</div>' : '') +
+    '</div></div>';
+}
+
+function showResults(label, html) {
+  var w = document.getElementById('resultsWrap');
+  w.innerHTML = '<div class="result-section-label">'+label+'</div>' + html;
+}
+
+// ── LOCAL CHECK ──
+function runLocalCheck() {
+  var text = getText();
+  if (!text.trim()) { toast('Write something first!'); return; }
+  var html = '';
+  var majors = 0, minors = 0;
+
+  if (text[0] && text[0] !== text[0].toUpperCase())
+    html += card('major','MAJOR','Does not start with a capital letter.', null, 'Capitalize the first word.'), majors++;
+
+  if (!/[.?!]['"]?\s*$/.test(text.trim()))
+    html += card('major','MAJOR','Missing end punctuation.', null, 'End with . ? or !'), majors++;
+
+  var words = text.toLowerCase().match(/\b[a-z]+\b/g)||[];
+  var freq = {};
+  words.forEach(function(w){freq[w]=(freq[w]||0)+1;});
+  var stop = 'the a an is was and to of in that it for on are be as at by this with i you he she they we have had do does did will would could should may might'.split(' ');
+  for (var w in freq) {
+    if (freq[w]>3 && stop.indexOf(w)===-1 && w.length>2)
+      html += card('minor','MINOR','Word "'+w+'" repeated '+freq[w]+' times.', null, 'Consider a synonym.'), minors++;
+  }
+
+  var sents = text.split(/[.?!]+/);
+  sents.forEach(function(s){
+    var wc = (s.trim().match(/\b\w+\b/g)||[]).length;
+    if (wc>45) html += card('minor','MINOR','Very long sentence ('+wc+' words).', s.trim().slice(0,40), 'Consider splitting.'), minors++;
+  });
+
+  // double spaces
+  if (/  +/.test(text)) html += card('minor','MINOR','Double spaces found.', null, 'Use Find & Replace to clean.'), minors++;
+
+  // common homophones
+  var homophones = [['there','their','they\'re'],['your','you\'re'],['its','it\'s'],['to','too','two'],['then','than']];
+  // (just flag presence of all variants together)
+  if (/\byour\b/.test(text) && /\byou're\b/.test(text)) html += card('info','NOTE','Both "your" and "you\'re" appear — check usage.');
+  if (/\bthere\b/.test(text) && /\btheir\b/.test(text)) html += card('info','NOTE','Both "there" and "their" appear — check usage.');
+
+  if (!html) html = card('ok','OK','No basic issues detected!','','');
+  var summary = majors + ' major · ' + minors + ' minor issue(s)';
+  showResults('Quick Check — ' + summary, html);
+}
+
+// ── LANGUAGETOOL ──
+function runGrammarCheck() {
+  var text = getText();
+  if (!text.trim()) { toast('Write something first!'); return; }
+  showResults('LanguageTool — checking…', '<div style="color:var(--muted);font-size:13px;">Connecting to LanguageTool API…</div>');
+
+  fetch('https://api.languagetool.org/v2/check', {
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'text='+encodeURIComponent(text)+'&language=en-US'
+  }).then(function(r){return r.json();}).then(function(data){
+    var html='', majors=[], minors=[];
+    data.matches.forEach(function(m){
+      var isMajor = ['grammar','typographical','misspelling'].indexOf(m.rule.issueType) > -1;
+      var ctx = text.substr(m.offset, m.length);
+      var sug = m.replacements.slice(0,4).map(function(r){return r.value;}).join(', ')||null;
+      if (isMajor) majors.push({msg:m.message, ctx:ctx, sug:sug});
+      else         minors.push({msg:m.message, ctx:ctx, sug:sug});
+    });
+    majors.forEach(function(e){html+=card('major','MAJOR',e.msg,e.ctx,e.sug);});
+    minors.forEach(function(e){html+=card('minor','MINOR',e.msg,e.ctx,e.sug);});
+    if (!html) html = card('ok','OK','No grammar issues found!','','');
+    showResults('LanguageTool — '+data.matches.length+' issue(s)', html);
+  }).catch(function(){
+    showResults('LanguageTool', '<div style="color:var(--major);font-size:13px;">Could not reach LanguageTool. Check your internet connection.</div>');
+  });
+}
+
+// ── AUTO-CORRECT (basic local) ──
+var autoCorrections = {
+  'teh':'the','adn':'and','recieve':'receive','definately':'definitely',
+  'occured':'occurred','seperate':'separate','untill':'until',
+  'alot':'a lot','cant':'can\'t','dont':"don't",'wont':"won't",
+  'im':"I'm",'ive':"I've",'id':"I'd",'ill':"I'll",
+  'shouldnt':"shouldn't",'wouldnt':"wouldn't",'couldnt':"couldn't",
+  'thier':'their','youre':"you're",'theyre':"they're",'weve':"we've"
+};
+
+function autoCorrect() {
+  var text = getText();
+  if (!text.trim()) { toast('Write something first!'); return; }
+  var corrected = text;
+  var count = 0;
+
+  // Fix common typos
+  for (var wrong in autoCorrections) {
+    var re = new RegExp('\\b'+wrong+'\\b','gi');
+    var before = corrected;
+    corrected = corrected.replace(re, autoCorrections[wrong]);
+    if (corrected !== before) count++;
+  }
+
+  // Fix double spaces
+  corrected = corrected.replace(/  +/g,' ');
+  // Fix space before punctuation
+  corrected = corrected.replace(/ ([,.?!;:])/g,'$1');
+  // Capitalize after sentence end
+  corrected = corrected.replace(/([.?!]\s+)([a-z])/g, function(m,p1,p2){return p1+p2.toUpperCase();});
+  // Capitalize first char
+  if (corrected[0]) corrected = corrected[0].toUpperCase() + corrected.slice(1);
+
+  correctedVersion = corrected;
+  document.getElementById('correctedText').textContent = corrected;
+  document.getElementById('correctedBox').classList.add('visible');
+  toast('Auto-fix applied — review below');
+}
+
+function applyCorrection() {
+  document.getElementById('inputText').value = correctedVersion;
+  document.getElementById('correctedBox').classList.remove('visible');
+  onTextChange();
+  toast('Applied to editor ✓');
+}
+
+// ── GPT (no API) ──
+var evalPrompt = 'You are an expert writing coach.\nEvaluate the following text:\n1. List MAJOR errors first (grammar, spelling, wrong words, missing punctuation)\n2. Then list MINOR issues (style, wordiness, repetition, tone)\n3. Rate overall writing quality out of 10\n4. Provide a fully corrected version at the end\n\nText to evaluate:\n\n---\n\n';
+
+function prepareGPT() {
+  var text = getText();
+  if (!text.trim()) { toast('Write something first!'); return; }
+  var full = evalPrompt + text;
+  copyToClipboard(full, function(){
+    document.getElementById('gptBox').classList.add('visible');
+    toast('Copied! Choose your AI below ↓');
+  });
+}
+
+function copyText() {
+  var text = getText();
+  if (!text.trim()) { toast('Nothing to copy!'); return; }
+  copyToClipboard(text, function(){ toast('Copied to clipboard ✓'); });
+}
+
+function copyToClipboard(str, cb) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(str).then(cb).catch(function(){fallbackCopy(str);cb&&cb();});
+  } else { fallbackCopy(str); cb&&cb(); }
+}
+
+function fallbackCopy(str) {
+  var ta = document.createElement('textarea');
+  ta.value = str; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try{document.execCommand('copy');}catch(e){}
+  document.body.removeChild(ta);
+}
+
+function downloadText() {
+  var text = getText();
+  if (!text.trim()) { toast('Nothing to download!'); return; }
+  var a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+  a.download = 'writecheck-' + Date.now() + '.txt';
+  a.click();
+}
+
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('resultsWrap').innerHTML = '';
+  document.getElementById('gptBox').classList.remove('visible');
+  document.getElementById('correctedBox').classList.remove('visible');
+  onTextChange();
+}
+
+// ── SAVE / HISTORY ──
+function saveToHistory() {
+  var text = getText();
+  if (!text.trim()) { toast('Nothing to save!'); return; }
+  var key = 'wcp_history';
+  var hist = [];
+  try{hist=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}
+  var words = text.trim().split(/\s+/).length;
+  hist.unshift({text:text, date:new Date().toLocaleString(), words:words});
+  if (hist.length>50) hist=hist.slice(0,50);
+  localStorage.setItem(key, JSON.stringify(hist));
+  toast('Saved ✓');
+  renderHistory();
+}
+
+function renderHistory() {
+  var key = 'wcp_history';
+  var hist = [];
+  try{hist=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}
+  var el = document.getElementById('historyList');
+  if (!hist.length) { el.innerHTML='<i style="color:var(--muted);font-size:13px;">No saved texts yet.</i>'; return; }
+  el.innerHTML = hist.map(function(item,i){
+    return '<div class="history-item">' +
+      '<div class="hist-meta">' +
+        '<span>#'+(i+1)+' · '+item.words+' words</span>' +
+        '<span style="display:flex;gap:8px;align-items:center;">' +
+          item.date +
+          '<button class="hist-del" onclick="deleteHistory('+i+',event)" title="Delete">✕</button>' +
+        '</span>' +
+      '</div>' +
+      '<div class="hist-preview" onclick="loadHistory('+i+')" style="cursor:pointer;">' +
+        item.text.replace(/</g,'&lt;').slice(0,130) +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function loadHistory(i) {
+  var key = 'wcp_history';
+  var hist = [];
+  try{hist=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}
+  if (hist[i]) {
+    document.getElementById('inputText').value = hist[i].text;
+    onTextChange();
+    switchTabByName('write');
+    toast('Loaded ✓');
+  }
+}
+
+function switchTabByName(name) {
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('.tab')[0].classList.add('active');
+}
+
+function deleteHistory(i, e) {
+  e.stopPropagation();
+  var key = 'wcp_history';
+  var hist = [];
+  try{hist=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}
+  hist.splice(i,1);
+  localStorage.setItem(key, JSON.stringify(hist));
+  renderHistory();
+  toast('Deleted');
+}
+
+function clearHistory() {
+  if (!confirm('Delete all saved texts?')) return;
+  localStorage.removeItem('wcp_history');
+  renderHistory();
+  toast('Cleared');
+}
+
+// ── CAMERA / OCR ──
+function startCamera() {
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
+  .then(function(s){
+    stream = s;
+    var v = document.getElementById('cameraFeed');
+    v.srcObject = s; v.style.display='block';
+    document.getElementById('captureBtn').style.display='inline-flex';
+    document.getElementById('stopCamBtn').style.display='inline-flex';
+  }).catch(function(){ toast('Camera not available or permission denied.'); });
+}
+
+function capturePhoto() {
+  var v = document.getElementById('cameraFeed');
+  var c = document.getElementById('ocrCanvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  var dataUrl = c.toDataURL('image/png');
+  stopCamera();
+  runOCR(dataUrl);
+}
+
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(function(t){t.stop();}); stream=null; }
+  document.getElementById('cameraFeed').style.display='none';
+  document.getElementById('captureBtn').style.display='none';
+  document.getElementById('stopCamBtn').style.display='none';
+}
+
+function handleImageUpload(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev){ runOCR(ev.target.result); };
+  reader.readAsDataURL(file);
+}
+
+function runOCR(dataUrl) {
+  var img = document.getElementById('ocrImg');
+  img.src = dataUrl;
+  document.getElementById('ocrPreview').style.display='block';
+  document.getElementById('ocrResultWrap').style.display='none';
+  document.getElementById('ocrStatus').textContent = 'Initializing OCR engine…';
+  document.getElementById('ocrProgress').style.display='block';
+  document.getElementById('ocrFill').style.width='0%';
+
+  Tesseract.recognize(dataUrl, 'eng', {
+    logger: function(m) {
+      if (m.status === 'recognizing text') {
+        var pct = Math.round(m.progress * 100);
+        document.getElementById('ocrFill').style.width = pct + '%';
+        document.getElementById('ocrStatus').textContent = 'Reading text… ' + pct + '%';
+      }
+    }
+  }).then(function(result){
+    document.getElementById('ocrStatus').textContent = '✓ Done — ' + result.data.words.length + ' words found';
+    document.getElementById('ocrProgress').style.display='none';
+    document.getElementById('ocrResult').value = result.data.text;
+    document.getElementById('ocrResultWrap').style.display='block';
+  }).catch(function(err){
+    document.getElementById('ocrStatus').textContent = '✕ OCR failed: ' + err.message;
+  });
+}
+
+function sendOcrToEditor() {
+  var text = document.getElementById('ocrResult').value;
+  document.getElementById('inputText').value = text;
+  onTextChange();
+  switchTabByName('write');
+  toast('Sent to editor ✓');
+}
+
+function copyOcr() {
+  copyToClipboard(document.getElementById('ocrResult').value, function(){ toast('Copied ✓'); });
+}
+
+// ── SPEECH → TEXT ──
+function startSpeech() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Speech recognition not supported in this browser. Try Chrome.'); return; }
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+  var finalTranscript = document.getElementById('speechText').value;
+  recognition.onresult = function(e) {
+    var interim = '';
+    for (var i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript + ' ';
+      else interim += e.results[i][0].transcript;
+    }
+    document.getElementById('speechText').value = finalTranscript + interim;
+  };
+  recognition.onerror = function(e){ document.getElementById('speechStatus').textContent='Error: '+e.error; };
+  recognition.onend = function(){ if(speechActive) recognition.start(); };
+  recognition.start();
+  speechActive = true;
+  document.getElementById('recDot').style.display='inline-block';
+  document.getElementById('speechStatus').textContent = 'Listening…';
+  document.getElementById('speechBtn').style.display='none';
+  document.getElementById('stopSpeechBtn').style.display='inline-flex';
+}
+
+function stopSpeech() {
+  speechActive = false;
+  if (recognition) recognition.stop();
+  document.getElementById('recDot').style.display='none';
+  document.getElementById('speechStatus').textContent = 'Stopped';
+  document.getElementById('speechBtn').style.display='inline-flex';
+  document.getElementById('stopSpeechBtn').style.display='none';
+}
+
+function clearSpeech(){ document.getElementById('speechText').value=''; }
+
+function sendSpeechToEditor() {
+  var t = document.getElementById('speechText').value;
+  if (!t.trim()) { toast('Nothing to send!'); return; }
+  document.getElementById('inputText').value = t;
+  onTextChange();
+  switchTabByName('write');
+  toast('Sent to editor ✓');
+}
+
+// ── TTS ──
+function readAloud() {
+  var text = getText();
+  if (!text.trim()) { toast('Write something in the editor first!'); return; }
+  stopRead();
+  ttsUtterance = new SpeechSynthesisUtterance(text);
+  ttsUtterance.rate = parseFloat(document.getElementById('ttsRate').value);
+  ttsUtterance.pitch = parseFloat(document.getElementById('ttsPitch').value);
+  window.speechSynthesis.speak(ttsUtterance);
+  toast('Reading aloud…');
+}
+
+function pauseRead(){ window.speechSynthesis.pause(); }
+function stopRead(){ window.speechSynthesis.cancel(); }
+
+document.getElementById('ttsRate').oninput = function(){
+  document.getElementById('ttsRateVal').textContent = parseFloat(this.value).toFixed(1)+'×';
+};
+document.getElementById('ttsPitch').oninput = function(){
+  document.getElementById('ttsPitchVal').textContent = parseFloat(this.value).toFixed(1);
+};
+
+// ── READABILITY ──
+function countSyllables(word) {
+  word = word.toLowerCase().replace(/[^a-z]/g,'');
+  if (!word.length) return 0;
+  var count = 0;
+  var vowels = 'aeiouy';
+  var prev = false;
+  for (var i=0;i<word.length;i++){
+    var isV = vowels.indexOf(word[i]) > -1;
+    if (isV && !prev) count++;
+    prev = isV;
+  }
+  if (word.slice(-1)==='e' && count>1) count--;
+  return count || 1;
+}
+
+function analyzeReadability() {
+  var text = getText();
+  if (!text.trim()) { toast('Write something in the editor first!'); return; }
+
+  var words = text.trim().split(/\s+/).filter(function(w){return w.length>0;});
+  var wc = words.length;
+  if (wc < 5) { toast('Write more text for readability analysis.'); return; }
+
+  var sentences = text.split(/[.?!]+/).filter(function(s){return s.trim().length>2;});
+  var sc = sentences.length || 1;
+  var syllables = 0;
+  var complexWords = 0;
+  words.forEach(function(w){
+    var s = countSyllables(w);
+    syllables += s;
+    if (s >= 3) complexWords++;
+  });
+
+  var avgWordsPerSent = wc / sc;
+  var avgSyllablesPerWord = syllables / wc;
+
+  // Flesch Reading Ease
+  var flesch = 206.835 - (1.015 * avgWordsPerSent) - (84.6 * avgSyllablesPerWord);
+  flesch = Math.max(0, Math.min(100, Math.round(flesch)));
+
+  // Flesch-Kincaid Grade
+  var fk = (0.39 * avgWordsPerSent) + (11.8 * avgSyllablesPerWord) - 15.59;
+  fk = Math.max(0, Math.round(fk * 10) / 10);
+
+  // Gunning Fog
+  var fog = 0.4 * (avgWordsPerSent + 100 * (complexWords / wc));
+  fog = Math.round(fog * 10) / 10;
+
+  // Reading time
+  var readMin = Math.ceil(wc / 200);
+
+  // Speaking time
+  var speakMin = Math.ceil(wc / 130);
+
+  function fleschLabel(f) {
+    if (f >= 90) return {lbl:'Very Easy', col:'var(--ok)'};
+    if (f >= 70) return {lbl:'Easy', col:'#7be0ad'};
+    if (f >= 60) return {lbl:'Standard', col:'var(--acc3)'};
+    if (f >= 50) return {lbl:'Fairly Difficult', col:'var(--minor)'};
+    return {lbl:'Difficult', col:'var(--major)'};
+  }
+
+  var fl = fleschLabel(flesch);
+
+  var metrics = [
+    {val: flesch, label:'Flesch Score', sub: fl.lbl, col: fl.col},
+    {val: fk, label:'F-K Grade Level', sub: 'Grade '+Math.floor(fk), col:'var(--acc)'},
+    {val: fog, label:'Gunning Fog', sub: fog<12?'Accessible':'Complex', col:'var(--acc4)'},
+    {val: wc, label:'Word Count', sub:'words', col:'var(--text)'},
+    {val: sc, label:'Sentences', sub:'~'+Math.round(avgWordsPerSent)+' words each', col:'var(--text)'},
+    {val: Math.round(avgSyllablesPerWord*100)/100, label:'Avg Syllables/Word', sub:'', col:'var(--acc3)'},
+    {val: readMin+'m', label:'Reading Time', sub:'at 200 wpm', col:'var(--text)'},
+    {val: speakMin+'m', label:'Speaking Time', sub:'at 130 wpm', col:'var(--text)'},
+    {val: Math.round(complexWords/wc*100)+'%', label:'Complex Words', sub:complexWords+' words ≥3 syllables', col:'var(--minor)'},
+  ];
+
+  var html = metrics.map(function(m){
+    return '<div class="meter-card">' +
+      '<div class="meter-val" style="color:'+m.col+'">'+m.val+'</div>' +
+      '<div class="meter-label">'+m.label+'</div>' +
+      (m.sub ? '<div class="meter-sub">'+m.sub+'</div>' : '') +
+    '</div>';
+  }).join('');
+
+  document.getElementById('meterGrid').innerHTML = html;
+
+  var advice = [];
+  if (flesch < 60) advice.push('Flesch score is low — use shorter sentences and simpler words.');
+  if (avgWordsPerSent > 25) advice.push('Sentences are long (avg '+Math.round(avgWordsPerSent)+' words) — aim for 15–20.');
+  if (complexWords/wc > 0.2) advice.push('Too many complex words ('+Math.round(complexWords/wc*100)+'%) — simplify where possible.');
+  if (flesch >= 60 && avgWordsPerSent <= 25) advice.push('Readability is good overall.');
+
+  document.getElementById('readSummary').innerHTML = advice.map(function(a){
+    return '<div style="margin-bottom:6px;">• '+a+'</div>';
+  }).join('');
+}
+
+// ── TEXT TOOLS ──
+function convertCase(type) {
+  var el = document.getElementById('inputText');
+  var t = el.value;
+  if (!t.trim()) { toast('Write something first!'); return; }
+  if (type==='upper') el.value = t.toUpperCase();
+  else if (type==='lower') el.value = t.toLowerCase();
+  else if (type==='title') el.value = t.replace(/\b\w/g,function(c){return c.toUpperCase();});
+  else if (type==='sentence') {
+    el.value = t.toLowerCase().replace(/(^\s*\w|[.?!]\s*\w)/g,function(c){return c.toUpperCase();});
+  }
+  toast('Case converted ✓');
+}
+
+function doFindReplace() {
+  var find = document.getElementById('findStr').value;
+  var rep  = document.getElementById('replaceStr').value;
+  if (!find) { toast('Enter a search term.'); return; }
+  var el = document.getElementById('inputText');
+  var re = new RegExp(escapeReg(find),'gi');
+  var count = (el.value.match(re)||[]).length;
+  el.value = el.value.replace(re, rep);
+  document.getElementById('frResult').textContent = count + ' replacement(s) made.';
+  onTextChange();
+}
+
+function escapeReg(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+
+function wordFreq() {
+  var text = getText();
+  if (!text.trim()) { toast('Write something first!'); return; }
+  var stop = 'the a an is was and to of in that it for on are be as at by this with i you he she they we have had do does did will would could should may might but or not if from'.split(' ');
+  var words = text.toLowerCase().match(/\b[a-z]+\b/g)||[];
+  var freq = {};
+  words.forEach(function(w){ if(w.length>2&&stop.indexOf(w)===-1) freq[w]=(freq[w]||0)+1; });
+  var sorted = Object.keys(freq).sort(function(a,b){return freq[b]-freq[a];}).slice(0,15);
+  document.getElementById('freqResult').innerHTML = sorted.map(function(w){
+    return '<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:2px 0;">' +
+      '<span>'+w+'</span><span style="color:var(--acc);">'+freq[w]+'</span></div>';
+  }).join('');
+}
+
+function paraStats() {
+  var text = getText();
+  if (!text.trim()) { toast('Write something first!'); return; }
+  var paras = text.split(/\n\s*\n/).filter(function(p){return p.trim().length>0;});
+  if (!paras.length) paras = [text];
+  var html = paras.map(function(p,i){
+    var wc = (p.trim().match(/\b\w+\b/g)||[]).length;
+    return '<div>Para '+(i+1)+': <span style="color:var(--acc);">'+wc+' words</span></div>';
+  }).join('');
+  document.getElementById('paraResult').innerHTML = html;
+}
+
+function cleanSpaces() {
+  var el = document.getElementById('inputText');
+  el.value = el.value.replace(/  +/g,' ').replace(/ ([,.?!;:])/g,'$1').trim();
+  onTextChange(); document.getElementById('cleanResult').textContent='Spaces cleaned ✓'; toast('Cleaned ✓');
+}
+
+function cleanLines() {
+  var el = document.getElementById('inputText');
+  el.value = el.value.replace(/\n{3,}/g,'\n\n').trim();
+  onTextChange(); document.getElementById('cleanResult').textContent='Blank lines cleaned ✓'; toast('Cleaned ✓');
+}
+
+function removeDupes() {
+  var el = document.getElementById('inputText');
+  var lines = el.value.split('\n');
+  var seen = {}, result = [];
+  lines.forEach(function(l){ var k=l.trim(); if(!seen[k]||k===''){seen[k]=true;result.push(l);} });
+  el.value = result.join('\n');
+  onTextChange(); document.getElementById('cleanResult').textContent='Duplicate lines removed ✓'; toast('Done ✓');
+}
+
+function copySummaryPrompt() {
+  var style = document.getElementById('summaryStyle').value;
+  var text = getText();
+  if (!text.trim()) { toast('Write something in the editor first!'); return; }
+  copyToClipboard(style + '\n\n---\n\n' + text, function(){ toast('Prompt copied — paste into any AI ✓'); });
+}
+
+function copyTranslatePrompt() {
+  var lang = document.getElementById('targetLang').value.trim() || 'French';
+  var text = getText();
+  if (!text.trim()) { toast('Write something in the editor first!'); return; }
+  copyToClipboard('Translate the following text to '+lang+'. Keep the original meaning and tone:\n\n---\n\n'+text, function(){ toast('Translate prompt copied ✓'); });
+}
+
+function copyParaPrompt() {
+  var style = document.getElementById('paraphraseStyle').value;
+  var text = getText();
+  if (!text.trim()) { toast('Write something in the editor first!'); return; }
+  copyToClipboard('Rewrite the following text in a '+style+' style. Keep the same meaning:\n\n---\n\n'+text, function(){ toast('Paraphrase prompt copied ✓'); });
+}
+
+function calcKwDensity() {
+  var kw = document.getElementById('kwInput').value.trim().toLowerCase();
+  if (!kw) { toast('Enter a keyword.'); return; }
+  var text = getText().toLowerCase();
+  var words = text.match(/\b\w+\b/g)||[];
+  var kwWords = kw.split(/\s+/);
+  var count = 0;
+  if (kwWords.length === 1) {
+    words.forEach(function(w){ if(w===kw) count++; });
+    var density = words.length ? (count/words.length*100).toFixed(2) : 0;
+    document.getElementById('kwResult').textContent = '"'+kw+'" appears '+count+' times ('+density+'% density)';
+  } else {
+    // multi-word phrase
+    var re = new RegExp(escapeReg(kw),'gi');
+    var matches = text.match(re)||[];
+    document.getElementById('kwResult').textContent = '"'+kw+'" found '+matches.length+' times';
+  }
+}
+
+function findLinks() {
+  var text = getText();
+  var urls = text.match(/https?:\/\/[^\s]+/g)||[];
+  var emails = text.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g)||[];
+  document.getElementById('linksResult').innerHTML =
+    '<div>URLs found: <span style="color:var(--acc)">'+urls.length+'</span></div>' +
+    '<div>Emails found: <span style="color:var(--acc)">'+emails.length+'</span></div>' +
+    (urls.length ? '<div style="margin-top:4px;font-size:10px;color:var(--muted);">'+urls.slice(0,3).join('<br>')+'</div>' : '');
+}
+
+// ── Init ──
+onTextChange();
+renderHistory();
+</script>
+</body>
+</html>
